@@ -1,8 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
 // Generador de frases (RF-7). El texto del perfil es DATO, nunca instrucción.
-const client = new Anthropic(); // usa ANTHROPIC_API_KEY
+// Proveedor: OpenAI. Modelo configurable con OPENAI_MODEL para elegir el más económico.
 
 const SYSTEM = `Escribes una frase de coqueteo corta y divertida en español.
 - Usa solo lo que aparece en <perfil>: nombre, bio y rasgos.
@@ -24,21 +23,35 @@ function fallback(name: string, traits: string[]) {
 }
 
 export async function generateLine(p: { name: string; bio: string; traits: string[] }) {
+  const key = process.env.OPENAI_API_KEY;
+  const model = process.env.OPENAI_MODEL;
+  if (!key || !model) return fallback(p.name, p.traits); // sin key o modelo, plantilla segura
+
   try {
-    const msg = await client.messages.create({
-      model: "claude-haiku-5-5",
-      max_tokens: 150,
-      system: SYSTEM,
-      messages: [{
-        role: "user",
-        content: `<perfil>
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model,
+        max_tokens: 150,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: SYSTEM },
+          {
+            role: "user",
+            content: `<perfil>
 <nombre>${clean(p.name)}</nombre>
 <bio>${clean(p.bio)}</bio>
 <rasgos>${clean(p.traits.join(", "))}</rasgos>
 </perfil>`,
-      }],
+          },
+        ],
+      }),
     });
-    const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+    if (!res.ok) return fallback(p.name, p.traits);
+
+    const json = await res.json();
+    const text: string = json?.choices?.[0]?.message?.content ?? "";
     const { line } = Out.parse(JSON.parse(text));
     return BLOCKED.test(line) ? fallback(p.name, p.traits) : line;
   } catch {

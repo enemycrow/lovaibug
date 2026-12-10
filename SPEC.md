@@ -51,7 +51,7 @@ Tono: noir cyberpunk con calidez. Frases cortas, humor seco, nada de violencia n
 - Si baja de 0, el agente deja de insistir y envía un mensaje de despedida.
 
 ### RF-7 Frase del agente
-- Generada con la API de Claude (modelo `claude-haiku-5-5`) usando el perfil del humano entre etiquetas `<perfil>` como datos.
+- Generada con la API de OpenAI (modelo barato configurable con `OPENAI_MODEL`) usando el perfil del humano entre etiquetas `<perfil>` como datos.
 - Máx. 140 caracteres. JSON validado. Filtro de links, emails y teléfonos.
 - Si falla, usa plantilla fija.
 - Prohibido: cuerpo, peso, edad, salud, religión, orientación, identidad de género, contenido sexual, presión, culpa o celos.
