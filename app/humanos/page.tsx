@@ -1,7 +1,6 @@
 import { serverDb } from "@/lib/supabase";
 import { Avatar, type Especie } from "@/components/Avatar";
 
-export const dynamic = "force-dynamic";
 
 // H1: listado de humanos. Sin contacto, orientación ni atracción en pantalla (RF-11).
 export default async function HumanosPage() {
