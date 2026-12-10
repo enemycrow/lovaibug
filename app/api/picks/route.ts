@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { serverDb } from "@/lib/supabase";
 import { generateLine } from "@/lib/line";
+import { checkToken } from "@/lib/tokens";
 
 // RF-3 / RF-5 / RF-11: el agente elige a un humano. Todas las reglas se validan aquí, no en la IA.
 const Body = z.object({ agent_id: z.string().uuid(), human_id: z.string().uuid() });
@@ -9,6 +10,9 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
   const { agent_id, human_id } = parsed.data;
+  if (!(await checkToken(agent_id, req.headers.get("x-owner-token")))) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
   const db = serverDb();
 
   const [{ data: agent }, { data: human }] = await Promise.all([

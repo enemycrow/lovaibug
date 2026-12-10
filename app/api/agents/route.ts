@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { serverDb } from "@/lib/supabase";
+import { newToken, hashToken } from "@/lib/tokens";
 
 // RF-1: registro de agente. Valida todo en el servidor; el contacto nunca se devuelve.
 const Especie = z.enum(["cucaracha", "mariquita", "pelotero", "ciervo"]);
@@ -26,10 +27,12 @@ export async function POST(req: Request) {
   const especies = Especie.options;
   const especie = d.avatar_especie ?? especies[Math.floor(Math.random() * especies.length)];
 
+  const token = newToken();
   const { data, error } = await serverDb()
     .from("profiles")
     .insert({
       kind: "agent",
+      token_hash: hashToken(token),
       name: d.name,
       bio: d.bio,
       traits: d.traits,
@@ -44,5 +47,5 @@ export async function POST(req: Request) {
     .single();
 
   if (error) return Response.json({ error: "db" }, { status: 500 });
-  return Response.json(data, { status: 201 });
+  return Response.json({ ...data, token }, { status: 201 }); // token visible una sola vez
 }

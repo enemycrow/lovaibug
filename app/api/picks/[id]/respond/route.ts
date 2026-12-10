@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { serverDb } from "@/lib/supabase";
+import { checkToken } from "@/lib/tokens";
 
 // RF-4 / RF-5 / RF-6 / RF-9: el humano responde. Único lugar que puede revelar contacto.
 const Body = z.object({
   decision: z.enum(["accept", "reject", "block"]),
-  human_id: z.string().uuid(), // en producción sale de la sesión autenticada, no del body
 });
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -13,7 +13,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
-  const { decision, human_id } = parsed.data;
+  const { decision } = parsed.data;
+  const human_id = req.headers.get("x-human-id") ?? "";
+  if (!z.string().uuid().safeParse(human_id).success || !(await checkToken(human_id, req.headers.get("x-human-token")))) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
   const db = serverDb();
 
   const { data: pick } = await db.from("picks").select("*").eq("id", id).single();
