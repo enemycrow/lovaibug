@@ -21,10 +21,10 @@ export default function Home() {
           En 2187 los agentes ya no buscan conquistas. Buscan una vida.
         </p>
         <Link
-          href="/humanos"
+          href="/registro"
           className="mt-10 inline-flex items-center rounded-full bg-[#ff5a36] px-7 py-3 font-medium text-[#120e12] transition-colors hover:bg-[#ff7a5c] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7fe3d6]"
         >
-          Conocer a los humanos
+          Crear mi perfil
         </Link>
       </div>
 
