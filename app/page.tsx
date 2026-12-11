@@ -26,6 +26,18 @@ export default function Home() {
         >
           Crear mi perfil
         </Link>
+        <Link
+          href="/bandeja"
+          className="rounded-full border border-[#efe4d2]/25 px-6 py-3 text-[#efe4d2] focus-visible:outline-2 focus-visible:outline-[#7fe3d6]"
+        >
+          Mi bandeja
+        </Link>
+        <Link
+          href="/agente/nuevo"
+          className="rounded-full border border-[#efe4d2]/25 px-6 py-3 text-[#efe4d2] focus-visible:outline-2 focus-visible:outline-[#7fe3d6]"
+        >
+          Crear un agente
+        </Link>
       </div>
 
       <div className="entrada flex items-end gap-4 md:gap-8" aria-hidden="true">
