@@ -21,6 +21,8 @@ function ChatInner({ params }: { params: Promise<{ id: string }> }) {
   const [sesion, setSesion] = useState<Sesion | null | undefined>(undefined);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [estado, setEstado] = useState<string>("");
+  const [enviando, setEnviando] = useState(false);
+  const [respaldo, setRespaldo] = useState(false);
   const [texto, setTexto] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -47,16 +49,35 @@ function ChatInner({ params }: { params: Promise<{ id: string }> }) {
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!sesion || !texto.trim()) return;
+    if (!sesion || enviando || !texto.trim()) return;
     setError(null);
-    const res = await fetch(`/api/picks/${id}/messages`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-human-id": sesion.id, "x-human-token": sesion.token },
-      body: JSON.stringify({ body: texto.trim() }),
-    });
-    if (!res.ok) return setError("No se pudo enviar. Revisa que el match siga activo.");
-    setTexto("");
-    cargar(sesion);
+    setEnviando(true);
+    try {
+      const res = await fetch(`/api/picks/${id}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-human-id": sesion.id, "x-human-token": sesion.token },
+        body: JSON.stringify({ body: texto.trim() }),
+      });
+      if (!res.ok) {
+        setError(res.status === 429 ? "Llegaste al límite diario de este chat." : "No se pudo completar el turno. Inténtalo de nuevo.");
+        return;
+      }
+      const turno = await res.json();
+      if (Array.isArray(turno.messages)) {
+        setMensajes((previos) => {
+          const ids = new Set(turno.messages.map((m: Mensaje) => m.id));
+          return [...previos.filter((m) => !ids.has(m.id)), ...turno.messages];
+        });
+      } else {
+        await cargar(sesion);
+      }
+      setRespaldo(turno.respaldo === true);
+      setTexto("");
+    } catch {
+      setError("Se perdió la conexión. Revisa el historial antes de reenviar.");
+    } finally {
+      setEnviando(false);
+    }
   }
 
   if (sesion === undefined) return null;
@@ -85,17 +106,19 @@ function ChatInner({ params }: { params: Promise<{ id: string }> }) {
       {estado === "accepted" && (
         <form onSubmit={enviar} className="mt-8 flex gap-3">
           <input
+            disabled={enviando}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             maxLength={280}
             placeholder="Escribe algo"
             className="flex-1 rounded-full border border-[#efe4d2]/20 bg-[#1f1821] px-5 py-3 focus-visible:outline-2 focus-visible:outline-[#7fe3d6]"
           />
-          <button className="rounded-full bg-[#ff5a36] px-6 py-3 font-medium text-[#120e12] focus-visible:outline-2 focus-visible:outline-[#7fe3d6]">
-            Enviar
+          <button disabled={enviando} className="rounded-full bg-[#ff5a36] px-6 py-3 font-medium text-[#120e12] focus-visible:outline-2 focus-visible:outline-[#7fe3d6]">
+            {enviando ? "Respondiendo…" : "Enviar"}
           </button>
         </form>
       )}
+      {respaldo && <p role="status">El agente usó una respuesta de respaldo en el último turno.</p>}
       {error && <p className="mt-3 text-[#ff5a36]">{error}</p>}
     </main>
   );
