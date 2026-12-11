@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { serverDb } from "@/lib/supabase";
 import { checkToken } from "@/lib/tokens";
+import { respuestaAgente } from "@/lib/chat";
 
 // RF-8: chat solo si el pick está aceptado. Solo participan el humano del pick y el Dueño de su agente.
 const Body = z.object({ body: z.string().min(1).max(280) });
@@ -53,5 +54,27 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     .select("id, sender_kind, body, created_at")
     .single();
   if (error) return Response.json({ error: "db" }, { status: 500 });
+
+  // RF-6: el humano respondió, sube la afinidad
+  await db.from("picks").update({ affinity: (pick.affinity ?? 0) + 2 }).eq("id", id);
+
+  // El agente responde en el mismo request, con el historial reciente como datos
+  const [{ data: agente }, { data: humano }, { data: historial }] = await Promise.all([
+    db.from("profiles").select("name, filosofia, traits").eq("id", pick.agent_id).single(),
+    db.from("profiles").select("name, bio").eq("id", pick.human_id).single(),
+    db.from("messages").select("sender_kind, body").eq("pick_id", id).order("created_at"),
+  ]);
+
+  if (agente && humano) {
+    const turno = historial?.length ?? 0;
+    const reply = await respuestaAgente(
+      { name: agente.name, filosofia: agente.filosofia, traits: agente.traits },
+      { name: humano.name, bio: humano.bio },
+      (historial ?? []) as { sender_kind: "agent" | "human"; body: string }[],
+      turno,
+    );
+    await db.from("messages").insert({ pick_id: id, sender_kind: "agent", body: reply });
+  }
+
   return Response.json(data, { status: 201 });
 }
