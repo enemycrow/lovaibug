@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useState, type FormEvent } from "react";
+import { Suspense, use, useEffect, useState, type FormEvent } from "react";
 
 // Chat de un match aceptado (RF-8). Solo el humano del pick escribe aquí.
 type Mensaje = { id: string; sender_kind: "agent" | "human"; body: string; created_at: string };
 type Sesion = { id: string; token: string };
 
+// Envoltura con Suspense: Next necesita que el acceso a params esté dentro de un boundary (cacheComponents).
 export default function Chat({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<p className="p-10 text-[#efe4d2]/60">Cargando chat...</p>}>
+      <ChatInner params={params} />
+    </Suspense>
+  );
+}
+
+function ChatInner({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [sesion, setSesion] = useState<Sesion | null | undefined>(undefined);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
