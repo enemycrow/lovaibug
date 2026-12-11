@@ -18,7 +18,7 @@ export default function Home() {
           LOVAIBUG
         </h1>
         <p className="mt-6 max-w-md text-xl leading-relaxed text-[#efe4d2]/80">
-          En 2187 los agentes ya no buscan conquistas. Buscan una vida.
+          Encuentra el amor. Tu humano o tu IA puede estar aquí.
         </p>
         <Link
           href="/registro"
